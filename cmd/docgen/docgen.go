@@ -496,12 +496,81 @@ func hasRequired(node apiext.JSONSchemaProps, key string) bool {
 	return slices.Contains(node.Items.Schema.Required, key)
 }
 
+// writeTenantGuardOpen emits a svdoc conditional opening tag restricting the
+// following content to the given tenants. Caller must emit "{%- endif %}".
+func writeTenantGuardOpen(w io.Writer, tenants []string) {
+	if len(tenants) == 1 {
+		io.WriteString(w, "{%- if tenant() == \""+tenants[0]+"\" %}")
+	} else {
+		io.WriteString(w, "{%- if tenant() in (\""+strings.Join(tenants, "\", \"")+"\") %}")
+	}
+	io.WriteString(w, "\n")
+}
+
+// docTenants extracts the +nais:doc:Tenants marker from a schema node.
+func docTenants(node apiext.JSONSchemaProps) []string {
+	if node.Example == nil {
+		return nil
+	}
+	d := &Doc{}
+	if err := json.Unmarshal(node.Example.Raw, d); err != nil {
+		return nil
+	}
+	return d.Tenants
+}
+
+// yamlFragment marshals a value to YAML through the JSON round-trip used for
+// the example resource, so fragments render identically to a whole-resource dump.
+func yamlFragment(v any) []byte {
+	js, err := json.Marshal(v)
+	if err != nil {
+		return nil
+	}
+	ym, err := yaml2.JSONToYAML(js)
+	if err != nil {
+		return nil
+	}
+	return ym
+}
+
+// WriteExampleDoc dumps the example resource as one YAML document. Top-level
+// spec fields carrying +nais:doc:Tenants markers are wrapped in svdoc tenant
+// conditionals, so the example only shows fields relevant to each tenant.
 func WriteExampleDoc(w io.Writer, level int, jsonpath string, key string, parent, node apiext.JSONSchemaProps) {
 	js, _ := json.Marshal(exampleResource)
-	ym, _ := yaml2.JSONToYAML(js)
+	var resource map[string]any
+	_ = json.Unmarshal(js, &resource)
+
+	spec, _ := resource["spec"].(map[string]any)
+	status, hasStatus := resource["status"]
+	delete(resource, "spec")
+	delete(resource, "status")
 
 	io.WriteString(w, "``` yaml\n")
-	io.Writer.Write(w, ym)
+	io.Writer.Write(w, yamlFragment(resource))
+	io.WriteString(w, "spec:\n")
+
+	keys := make([]string, 0, len(spec))
+	for k := range spec {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+
+	specNode := node.Properties["spec"]
+	for _, k := range keys {
+		block := strings.TrimPrefix(string(yamlFragment(map[string]any{"spec": map[string]any{k: spec[k]}})), "spec:\n")
+		if tenants := docTenants(specNode.Properties[k]); len(tenants) > 0 {
+			writeTenantGuardOpen(w, tenants)
+			io.WriteString(w, block)
+			io.WriteString(w, "{%- endif %}\n")
+		} else {
+			io.WriteString(w, block)
+		}
+	}
+
+	if hasStatus {
+		io.Writer.Write(w, yamlFragment(map[string]any{"status": status}))
+	}
 	io.WriteString(w, "```\n")
 }
 
@@ -585,14 +654,7 @@ func WriteReferenceDoc(w io.Writer, level int, jsonpath string, key string, pare
 
 	isTenantSpecific := len(entry.Tenants) > 0
 	if isTenantSpecific {
-		if len(entry.Tenants) == 1 {
-			tenant := entry.Tenants[0]
-			io.WriteString(w, "{%- if tenant() == \""+tenant+"\" %}")
-		} else {
-			tenants := strings.Join(entry.Tenants, "\", \"")
-			io.WriteString(w, "{%- if tenant() in (\""+tenants+"\") %}")
-		}
-		io.WriteString(w, "\n")
+		writeTenantGuardOpen(w, entry.Tenants)
 	}
 
 	if len(jsonpath) > 0 {

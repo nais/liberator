@@ -322,10 +322,10 @@ func ExampleApplicationForDocumentation() *Application {
 			},
 			Image: "navikt/testapp:69.0.0",
 			Ingresses: []nais_io_v1.Ingress{
-				"https://myapplication.nav.no",
+				"https://myapplication.<<example_domain(\"external\")>>",
 			},
 			Kafka: &nais_io_v1.Kafka{
-				Pool:    "nav-dev",
+				Pool:    "<KAFKA-POOL>",
 				Streams: true,
 			},
 			LeaderElection: true,
@@ -406,8 +406,8 @@ func ExampleApplicationForDocumentation() *Application {
 			},
 			Redirects: []nais_io_v1.Redirect{
 				{
-					To:   "https://myapplication.nav.no",
-					From: "https://myapplication-old.nav.no",
+					To:   "https://myapplication.<<example_domain(\"external\")>>",
+					From: "https://myapplication-old.<<example_domain(\"external\")>>",
 				},
 			},
 			Replicas: &nais_io_v1.Replicas{
