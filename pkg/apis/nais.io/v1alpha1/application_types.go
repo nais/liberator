@@ -67,6 +67,12 @@ type ApplicationSpec struct {
 	// +nais:doc:Link="https://doc.nais.io/workloads/explanations/zero-trust/"
 	AccessPolicy *nais_io_v1.AccessPolicy `json:"accessPolicy,omitempty"`
 
+	// Controls which workloads may get Nais tokens with this application as audience.
+	// When omitted, no workload may get such tokens.
+	// +nais:doc:Experimental=true
+	// +nais:doc:Link="https://doc.nais.io/auth/explanations/authorization-policy"
+	AuthorizationPolicy *nais_io_v1.AuthorizationPolicy `json:"authorizationPolicy,omitempty"`
+
 	// Provisions and configures Azure resources.
 	// +nais:doc:Tenants="nav";"atil"
 	Azure *nais_io_v1.Azure `json:"azure,omitempty"`

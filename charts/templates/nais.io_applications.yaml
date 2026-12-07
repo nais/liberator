@@ -164,6 +164,69 @@ spec:
                         type: array
                     type: object
                 type: object
+              authorizationPolicy:
+                description: |-
+                  Controls which workloads may get Nais tokens with this application as audience.
+                  When omitted, no workload may get such tokens.
+                properties:
+                  allowAll:
+                    description: |-
+                      AllowAll allows every workload to get Nais tokens.
+                      To give roles to a workload, use `.spec.authorizationPolicy.teams[].workloads[]`.
+                    type: boolean
+                  teams:
+                    description: Teams groups rules by team.
+                    items:
+                      properties:
+                        allowAll:
+                          description: |-
+                            AllowAll allows every workload in the team to get Nais tokens.
+                            To give roles to a workload, use `.spec.authorizationPolicy.teams[].workloads[]`.
+                          type: boolean
+                        name:
+                          description: Name is the workloads' team.
+                          maxLength: 63
+                          minLength: 1
+                          pattern: ^[a-z]([-a-z0-9]*[a-z0-9])?$
+                          type: string
+                        workloads:
+                          items:
+                            properties:
+                              name:
+                                description: Name is the workload's name.
+                                maxLength: 253
+                                minLength: 1
+                                pattern: ^[a-z]([-a-z0-9]*[a-z0-9])?$
+                                type: string
+                              roles:
+                                description: Roles are added to Nais tokens issued
+                                  to the workload targeting this application.
+                                items:
+                                  maxLength: 255
+                                  pattern: ^[a-z](?:[a-z0-9_./-]*[a-z0-9])?$
+                                  type: string
+                                type: array
+                                x-kubernetes-list-type: set
+                            required:
+                            - name
+                            type: object
+                          minItems: 1
+                          type: array
+                          x-kubernetes-list-map-keys:
+                          - name
+                          x-kubernetes-list-type: map
+                      required:
+                      - name
+                      type: object
+                      x-kubernetes-validations:
+                      - message: at least one of the fields in [allowAll workloads]
+                          must be set
+                        rule: has(self.allowAll)||has(self.workloads)
+                    type: array
+                    x-kubernetes-list-map-keys:
+                    - name
+                    x-kubernetes-list-type: map
+                type: object
               azure:
                 description: Provisions and configures Azure resources.
                 properties:
