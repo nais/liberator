@@ -22,6 +22,24 @@ func ExampleApplicationForDocumentation() *Application {
 			},
 		},
 		Spec: ApplicationSpec{
+			AuthorizationPolicy: &nais_io_v1.AuthorizationPolicy{
+				AllowAll: true,
+				Teams: []nais_io_v1.AuthorizationPolicyTeam{
+					{
+						Name:     "some-team",
+						AllowAll: true,
+					},
+					{
+						Name: "some-other-team",
+						Workloads: []nais_io_v1.AuthorizationPolicyWorkload{
+							{
+								Name:  "some-other-app",
+								Roles: []nais_io_v1.AuthorizationPolicyRole{"read"},
+							},
+						},
+					},
+				},
+			},
 			AccessPolicy: &nais_io_v1.AccessPolicy{
 				Inbound: &nais_io_v1.AccessPolicyInbound{
 					Rules: []nais_io_v1.AccessPolicyInboundRule{
