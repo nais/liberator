@@ -13,7 +13,7 @@ tool (
 )
 
 require (
-	dario.cat/mergo v1.0.2
+	dario.cat/mergo v1.1.0
 	github.com/aiven/aiven-go-client/v2 v2.44.0
 	github.com/ghodss/yaml v1.0.0
 	github.com/go-logr/logr v1.4.4
